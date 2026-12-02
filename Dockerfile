@@ -1,4 +1,4 @@
-FROM public.ecr.aws/r3m4q3r9/pub-mirror-go:1.27.2 AS build
+FROM public.ecr.aws/r3m4q3r9/pub-mirror-go:1.27.4 AS build
 
 ADD . /pleco
 WORKDIR /pleco
