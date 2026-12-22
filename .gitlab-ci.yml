@@ -1,7 +1,8 @@
 image: public.ecr.aws/r3m4q3r9/qovery-ci:base-2024-07-17T13-38-39
 
 services:
-  - docker:dind
+  - name: public.ecr.aws/r3m4q3r9/pub-mirror-docker:29.10.2-dind@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c
+    alias: docker
 
 variables:
   FF_GITLAB_REGISTRY_HELPER_IMAGE: 1
@@ -35,6 +36,7 @@ build-new-image:
   stage: release
   extends: [.resources-default]
   before_script:
+    - timeout 300 sh -c 'until docker version --format "Docker daemon {{.Server.Version}}"; do sleep 2; done'
     - ci_helper init_buildkit_builder "${CI_JOB_NAME}" 2 4
     - ci_helper docker_login_public_prod_ecr
   after_script:
