@@ -95,13 +95,15 @@ aws-sandbox:
   tags:
     - k8s-runner
 
-azure-test-cluster:
-  stage: deploy
-  extends: [.resources-default]
-  script:
-    - AZURE_CLIENT_ID=$AZURE_CLIENT_ID AZURE_CLIENT_SECRET=$AZURE_CLIENT_SECRET AZURE_TENANT_ID=$AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID=$AZURE_SUBSCRIPTION_ID helm --kubeconfig $KUBECONFIG_AZURE_TEST_CLUSTER upgrade --create-namespace --install -n kube-system --wait -f $PLECO_VALUES_AZURE pleco-azure charts/pleco
-  only:
-    - tags
-    - schedules
-  tags:
-    - k8s-runner
+# Disabled: the Azure test cluster no longer exists.
+# To re-enable, point KUBECONFIG_AZURE_TEST_CLUSTER at a live cluster and uncomment the job.
+# azure-test-cluster:
+#   stage: deploy
+#   extends: [.resources-default]
+#   script:
+#     - AZURE_CLIENT_ID=$AZURE_CLIENT_ID AZURE_CLIENT_SECRET=$AZURE_CLIENT_SECRET AZURE_TENANT_ID=$AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID=$AZURE_SUBSCRIPTION_ID helm --kubeconfig $KUBECONFIG_AZURE_TEST_CLUSTER upgrade --create-namespace --install -n kube-system --wait -f $PLECO_VALUES_AZURE pleco-azure charts/pleco
+#   only:
+#     - tags
+#     - schedules
+#   tags:
+#     - k8s-runner
