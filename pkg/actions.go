@@ -151,6 +151,7 @@ func startScaleway(cmd *cobra.Command, interval int64, dryRun bool, disableTTLCh
 		EnableCR:             getCmdBool(cmd, "enable-cr"),
 		EnableBucket:         getCmdBool(cmd, "enable-s3"),
 		EnableLB:             getCmdBool(cmd, "enable-lb"),
+		EnableLBOrphan:       getCmdBool(cmd, "enable-lb-orphan"),
 		EnableVolume:         getCmdBool(cmd, "enable-volume"),
 		EnableSG:             getCmdBool(cmd, "enable-sg"),
 		EnableOrphanIP:       getCmdBool(cmd, "enable-orphan-ip"),

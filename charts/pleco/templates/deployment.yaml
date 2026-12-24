@@ -149,6 +149,9 @@ spec:
             {{ if eq .Values.scwFeatures.lb true }}
             - --enable-lb
             {{ end }}
+            {{ if eq .Values.scwFeatures.lbOrphan true }}
+            - --enable-lb-orphan
+            {{ end }}
             {{ if eq .Values.scwFeatures.db true }}
             - --enable-db
             {{ end }}

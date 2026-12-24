@@ -1,9 +1,10 @@
 package scaleway
 
 import (
-	"time"
+	"fmt"
 
 	"github.com/scaleway/scaleway-sdk-go/api/k8s/v1"
+	"github.com/scaleway/scaleway-sdk-go/scw"
 	log "github.com/sirupsen/logrus"
 
 	"github.com/Qovery/pleco/pkg/common"
@@ -11,11 +12,17 @@ import (
 
 type ScalewayCluster struct {
 	common.CloudProviderResource
-	Name string
+	Name             string
+	ClusterId        string
+	PrivateNetworkID string
 }
 
 func DeleteExpiredClusters(sessions ScalewaySessions, options ScalewayOptions) {
-	expiredClusters, _ := getExpiredClusters(sessions.Cluster, &options)
+	expiredClusters, err := getExpiredClusters(sessions.Cluster, &options)
+	if err != nil {
+		log.Errorf("%s; deleting no cluster in zone %s this cycle", err, options.Zone)
+		return
+	}
 
 	count, start := common.ElemToDeleteFormattedInfos("expired cluster", len(expiredClusters), options.Zone, true)
 
@@ -32,47 +39,76 @@ func DeleteExpiredClusters(sessions ScalewaySessions, options ScalewayOptions) {
 	}
 }
 
-func ListClusters(clusterAPI *k8s.API, tagName string) ([]ScalewayCluster, string, error) {
-	input := &k8s.ListClustersRequest{}
-	result, err := clusterAPI.ListClusters(input)
+const clusterPageSize uint32 = 100
 
-	if err != nil {
-		log.Errorf("Can't list cluster for region %s: %s", input.Region, err.Error())
-		return []ScalewayCluster{}, input.Region.String(), err
-	}
-
+// ListClusters returns every cluster of the region, or an error: never a short list.
+// It reads the pages itself because scw.WithAllPages replaces TotalCount with the number of
+// clusters read and stops silently on an empty page, which hides an incomplete list.
+func ListClusters(clusterAPI *k8s.API, region scw.Region, tagName string) ([]ScalewayCluster, error) {
 	clusters := []ScalewayCluster{}
-	for _, cluster := range result.Clusters {
-		essentialTags := common.GetEssentialTags(cluster.Tags, tagName)
-		creationDate, _ := time.Parse(time.RFC3339, cluster.CreatedAt.Format(time.RFC3339))
+	pageSize := clusterPageSize
+	for page := int32(1); ; page++ {
+		result, err := clusterAPI.ListClusters(&k8s.ListClustersRequest{Region: region, Page: &page, PageSize: &pageSize})
+		if err != nil {
+			return nil, fmt.Errorf("can't list clusters in region %s (page %d): %w", region, page, err)
+		}
 
-		clusters = append(clusters, ScalewayCluster{
-			CloudProviderResource: common.CloudProviderResource{
-				Identifier:   cluster.ID,
-				Description:  "Cluster: " + cluster.Name,
-				CreationDate: creationDate,
-				TTL:          essentialTags.TTL,
-				Tag:          essentialTags.Tag,
-				IsProtected:  essentialTags.IsProtected,
-			},
-			Name: cluster.Name,
-		})
+		for _, cluster := range result.Clusters {
+			if cluster.ID == "" {
+				return nil, fmt.Errorf("incomplete cluster list in region %s: a cluster named %q has no id", region, cluster.Name)
+			}
+			clusters = append(clusters, toScalewayCluster(cluster, tagName))
+		}
+
+		if uint64(len(clusters)) >= result.TotalCount {
+			return clusters, nil
+		}
+		if len(result.Clusters) == 0 {
+			return nil, fmt.Errorf("incomplete cluster list in region %s: read %d of %d clusters", region, len(clusters), result.TotalCount)
+		}
 	}
-
-	return clusters, input.Region.String(), nil
 }
 
-func getExpiredClusters(clusterAPI *k8s.API, options *ScalewayOptions) ([]ScalewayCluster, string) {
-	clusters, region, _ := ListClusters(clusterAPI, options.TagName)
+func toScalewayCluster(cluster *k8s.Cluster, tagName string) ScalewayCluster {
+	essentialTags := common.GetEssentialTags(cluster.Tags, tagName)
+	privateNetworkID := ""
+	if cluster.PrivateNetworkID != nil {
+		privateNetworkID = *cluster.PrivateNetworkID
+	}
+
+	return ScalewayCluster{
+		CloudProviderResource: common.CloudProviderResource{
+			Identifier:   cluster.ID,
+			Description:  "Cluster: " + cluster.Name,
+			CreationDate: timeOrZero(cluster.CreatedAt),
+			TTL:          essentialTags.TTL,
+			Tag:          essentialTags.Tag,
+			IsProtected:  essentialTags.IsProtected,
+		},
+		Name:             cluster.Name,
+		ClusterId:        essentialTags.ClusterId,
+		PrivateNetworkID: privateNetworkID,
+	}
+}
+
+func getExpiredClusters(clusterAPI *k8s.API, options *ScalewayOptions) ([]ScalewayCluster, error) {
+	clusters, err := ListClusters(clusterAPI, options.Region, options.TagName)
+	if err != nil {
+		return nil, err
+	}
 
 	expiredClusters := []ScalewayCluster{}
 	for _, cluster := range clusters {
+		if cluster.CreationDate.IsZero() {
+			log.Debugf("Keeping cluster %s (%s): no creation date", cluster.Name, cluster.Identifier)
+			continue
+		}
 		if cluster.IsResourceExpired(options.TagValue, options.DisableTTLCheck) {
 			expiredClusters = append(expiredClusters, cluster)
 		}
 	}
 
-	return expiredClusters, region
+	return expiredClusters, nil
 }
 
 func deleteCluster(clusterAPI *k8s.API, cluster ScalewayCluster, region string) {

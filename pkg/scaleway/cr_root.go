@@ -14,8 +14,12 @@ import (
 )
 
 func DeleteEmptyContainerRegistries(sessions ScalewaySessions, options ScalewayOptions) {
+	expiredRegirstries, _, err := getExpiredRegistries(sessions.Cluster, sessions.Namespace, &options)
+	if err != nil {
+		log.Errorf("%s; deleting no container registry in region %s this cycle", err, options.Region)
+		return
+	}
 	emptyRegistries, _ := getEmptyRegistries(sessions.Namespace, &options)
-	expiredRegirstries, _ := getExpiredRegistries(sessions.Cluster, sessions.Namespace, &options)
 	deletableRegistriesIds := make(map[string]string)
 
 	for _, emptyRegistry := range emptyRegistries {
@@ -65,8 +69,11 @@ func getEmptyRegistries(registryAPI *registry.API, options *ScalewayOptions) ([]
 	return emptyRegistries, region
 }
 
-func getExpiredRegistries(clusterAPI *k8s.API, registryAPI *registry.API, options *ScalewayOptions) ([]string, string) {
-	clusters, _, _ := ListClusters(clusterAPI, options.TagName)
+func getExpiredRegistries(clusterAPI *k8s.API, registryAPI *registry.API, options *ScalewayOptions) ([]string, string, error) {
+	clusters, err := ListClusters(clusterAPI, options.Region, options.TagName)
+	if err != nil {
+		return nil, options.Region.String(), err
+	}
 	registries, region := listRegistries(registryAPI)
 
 	checkingRegistries := make(map[string]string)
@@ -77,6 +84,10 @@ func getExpiredRegistries(clusterAPI *k8s.API, registryAPI *registry.API, option
 	}
 	for _, cluster := range clusters {
 		splitedName := strings.Split(cluster.Name, "-")
+		if len(splitedName) < 2 {
+			log.Debugf("Cluster name %q has no '-': it names no registry to keep", cluster.Name)
+			continue
+		}
 		checkingRegistries[splitedName[1]] = "keep-me"
 	}
 
@@ -88,7 +99,7 @@ func getExpiredRegistries(clusterAPI *k8s.API, registryAPI *registry.API, option
 		}
 	}
 
-	return expiredRegistriesId, region
+	return expiredRegistriesId, region, nil
 }
 
 func deleteRegistry(registryAPI *registry.API, registryId string, region string) {

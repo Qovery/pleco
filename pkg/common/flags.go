@@ -54,6 +54,7 @@ func initScalewayFlags(startCmd *cobra.Command) {
 	startCmd.Flags().BoolP("enable-cr", "o", false, "Enable containers registries watch")
 	startCmd.Flags().BoolP("enable-s3", "s", false, "Enable buckets watch")
 	startCmd.Flags().BoolP("enable-lb", "l", false, "Enable load balancers watch")
+	startCmd.Flags().Bool("enable-lb-orphan", false, "Enable deletion of load balancers whose Kapsule cluster is gone (24h grace)")
 	startCmd.Flags().BoolP("enable-volume", "b", false, "Enable volumes watch")
 	startCmd.Flags().BoolP("enable-sg", "g", false, "Enable security groups watch")
 	startCmd.Flags().BoolP("enable-orphan-ip", "", false, "Enable orphan IPs watch")

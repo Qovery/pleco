@@ -75,6 +75,7 @@ scwFeatures:
   cr: false
   cluster: false
   lb: false
+  lbOrphan: false
   db: false
   volume: false
   sg: false

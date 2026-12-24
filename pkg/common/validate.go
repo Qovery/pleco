@@ -87,8 +87,6 @@ func checkAzureEnvVars(cmd *cobra.Command) []string {
 	return []string{}
 }
 
-
-
 func checkScalewayEnvVars(cmd *cobra.Command) []string {
 	var requiredEnvVars = []string{
 		"SCW_ACCESS_KEY",
@@ -100,6 +98,7 @@ func checkScalewayEnvVars(cmd *cobra.Command) []string {
 		isUsed(cmd, "s3") ||
 		isUsed(cmd, "cr") ||
 		isUsed(cmd, "lb") ||
+		isUsed(cmd, "lb-orphan") ||
 		isUsed(cmd, "sg") ||
 		isUsed(cmd, "volume") {
 		return requiredEnvVars

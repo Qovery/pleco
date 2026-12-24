@@ -4,7 +4,6 @@ import (
 	"github.com/Qovery/pleco/pkg/common"
 	"github.com/scaleway/scaleway-sdk-go/api/vpc/v2"
 	log "github.com/sirupsen/logrus"
-	"time"
 )
 
 type ScalewayPrivateNetwork struct {
@@ -13,7 +12,11 @@ type ScalewayPrivateNetwork struct {
 }
 
 func DeleteExpiredPrivateNetworks(sessions ScalewaySessions, options ScalewayOptions) {
-	expiredPrivateNetworks, _ := getExpiredPrivateNetworks(sessions.Network, options)
+	expiredPrivateNetworks, err := getExpiredPrivateNetworks(sessions.Network, options)
+	if err != nil {
+		warnListSkipped("private networks", "region "+options.Region.String(), err)
+		return
+	}
 
 	count, start := common.ElemToDeleteFormattedInfos("expired private network", len(expiredPrivateNetworks), options.Zone, true)
 
@@ -49,13 +52,16 @@ func getExpiredPrivateNetworks(vpcAPI *vpc.API, options ScalewayOptions) ([]Scal
 			Region:   options.Region,
 		})
 		if err != nil {
-			log.Fatalf("Error listing private networks: %v", err)
 			return nil, err
 		}
 
 		for _, privateNetwork := range privateNetworksResponse.PrivateNetworks {
 			essentialTags := common.GetEssentialTags(privateNetwork.Tags, options.TagName)
-			creationDate, _ := time.Parse(time.RFC3339, privateNetwork.CreatedAt.Format(time.RFC3339))
+			if privateNetwork.CreatedAt == nil {
+				log.Debugf("Keeping private network %s (%s): no creation date", privateNetwork.Name, privateNetwork.ID)
+				continue
+			}
+			creationDate := privateNetwork.CreatedAt.UTC()
 
 			vpcResource := ScalewayPrivateNetwork{
 				CloudProviderResource: common.CloudProviderResource{

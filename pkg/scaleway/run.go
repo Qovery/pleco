@@ -2,6 +2,7 @@ package scaleway
 
 import (
 	"github.com/minio/minio-go/v7"
+	"slices"
 	"sync"
 	"time"
 
@@ -21,14 +22,15 @@ type ScalewayOptions struct {
 	DisableTTLCheck      bool
 	IsDestroyingCommand  bool
 	DryRun               bool
-	Zone                 string // TODO: use scw.Zone
-	Zones                []scw.Zone
+	Zone                 string     // TODO: use scw.Zone
+	Zones                []scw.Zone // the configured zones of Region, for the region passes
 	Region               scw.Region
 	EnableCluster        bool
 	EnableDB             bool
 	EnableCR             bool
 	EnableBucket         bool
 	EnableLB             bool
+	EnableLBOrphan       bool
 	EnableVolume         bool
 	EnableSG             bool
 	EnableOrphanIP       bool
@@ -50,18 +52,14 @@ type ScalewaySessions struct {
 type funcDeleteExpired func(sessions ScalewaySessions, options ScalewayOptions)
 
 func RunPlecoScaleway(zones []string, interval int64, wg *sync.WaitGroup, options ScalewayOptions) {
-	enabledRegions := make(map[string]string)
 	for _, zone := range zones {
-		if region := GetRegionfromZone(zone); region != "" {
-			enabledRegions[region] = region
-		}
 		wg.Add(1)
 		go runPlecoInZone(zone, interval, wg, options)
 	}
 
-	for _, enabledRegion := range enabledRegions {
+	for region, regionZones := range zonesByRegion(zones) {
 		wg.Add(1)
-		go runPlecoInRegion(enabledRegion, interval, wg, options)
+		go runPlecoInRegion(region, regionZones, interval, wg, options)
 	}
 }
 
@@ -147,10 +145,23 @@ func runPlecoInZone(zone string, interval int64, wg *sync.WaitGroup, options Sca
 	}
 }
 
-func runPlecoInRegion(region string, interval int64, wg *sync.WaitGroup, options ScalewayOptions) {
+func zonesByRegion(zones []string) map[string][]scw.Zone {
+	byRegion := make(map[string][]scw.Zone)
+	for _, zone := range zones {
+		region := GetRegionfromZone(zone)
+		if region == "" || slices.Contains(byRegion[region], scw.Zone(zone)) {
+			continue
+		}
+		byRegion[region] = append(byRegion[region], scw.Zone(zone))
+	}
+	return byRegion
+}
+
+func runPlecoInRegion(region string, zones []scw.Zone, interval int64, wg *sync.WaitGroup, options ScalewayOptions) {
 	defer wg.Done()
 	sessions := ScalewaySessions{}
 	options.Region = scw.Region(region)
+	options.Zones = zones
 	currentSession := CreateSessionWithRegion(options.Region)
 
 	var listServiceToCheckStatus []funcDeleteExpired
@@ -160,7 +171,7 @@ func runPlecoInRegion(region string, interval int64, wg *sync.WaitGroup, options
 		listServiceToCheckStatus = append(listServiceToCheckStatus, DeleteExpiredBuckets)
 	}
 
-	if options.EnableLB {
+	if options.EnableLB || options.EnableLBOrphan {
 		sessions.Cluster = k8s.NewAPI(currentSession)
 
 		if sessions.LoadBalancer == nil {

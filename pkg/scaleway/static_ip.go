@@ -13,7 +13,11 @@ type ScalewayIP struct {
 }
 
 func DeleteOrphanIPAddresses(sessions ScalewaySessions, options ScalewayOptions) {
-	orphanIPs, _ := getOrphanIPAddresses(sessions.LoadBalancer, options)
+	orphanIPs, err := getOrphanIPAddresses(sessions.LoadBalancer, options)
+	if err != nil {
+		warnListSkipped("load balancer IPs", "zone "+options.Zone, err)
+		return
+	}
 
 	count, start := common.ElemToDeleteFormattedInfos("orphan IP address", len(orphanIPs), options.Zone, true)
 
@@ -49,7 +53,6 @@ func getOrphanIPAddresses(lbAPI *lb.ZonedAPI, options ScalewayOptions) ([]Scalew
 			Zone:     scw.Zone(options.Zone),
 		})
 		if err != nil {
-			log.Fatalf("Error listing IPs: %v", err)
 			return nil, err
 		}
 

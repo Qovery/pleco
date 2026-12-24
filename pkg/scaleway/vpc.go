@@ -4,7 +4,6 @@ import (
 	"github.com/Qovery/pleco/pkg/common"
 	"github.com/scaleway/scaleway-sdk-go/api/vpc/v2"
 	log "github.com/sirupsen/logrus"
-	"time"
 )
 
 type ScalewayVPC struct {
@@ -13,7 +12,11 @@ type ScalewayVPC struct {
 }
 
 func DeleteExpiredVPCs(sessions ScalewaySessions, options ScalewayOptions) {
-	expiredVPCs, _ := getExpiredVPCs(sessions.Network, options)
+	expiredVPCs, err := getExpiredVPCs(sessions.Network, options)
+	if err != nil {
+		warnListSkipped("VPCs", "region "+options.Region.String(), err)
+		return
+	}
 
 	count, start := common.ElemToDeleteFormattedInfos("expired VPC", len(expiredVPCs), options.Zone, true)
 
@@ -49,13 +52,16 @@ func getExpiredVPCs(vpcAPI *vpc.API, options ScalewayOptions) ([]ScalewayVPC, er
 			Region:   options.Region,
 		})
 		if err != nil {
-			log.Fatalf("Error listing VPCs: %v", err)
 			return nil, err
 		}
 
 		for _, vpcItem := range vpcsResponse.Vpcs {
 			essentialTags := common.GetEssentialTags(vpcItem.Tags, options.TagName)
-			creationDate, _ := time.Parse(time.RFC3339, vpcItem.CreatedAt.Format(time.RFC3339))
+			if vpcItem.CreatedAt == nil {
+				log.Debugf("Keeping VPC %s (%s): no creation date", vpcItem.Name, vpcItem.ID)
+				continue
+			}
+			creationDate := vpcItem.CreatedAt.UTC()
 
 			vpcResource := ScalewayVPC{
 				CloudProviderResource: common.CloudProviderResource{

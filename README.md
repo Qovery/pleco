@@ -257,7 +257,11 @@ Here are some of the resources you can check:
 
 ```bash
 --enable-cluster, -e # Enable cluster watch
+--enable-lb, -l # Delete load balancers with an expired ttl tag, never one of a live cluster
+--enable-lb-orphan # Delete load balancers whose cluster= Kapsule cluster is gone, after a 24h grace (Helm: scwFeatures.lbOrphan)
 ```
+
+The load balancer passes list the configured `--scw-zones` only, and delete nothing in a region when its cluster list fails.
 
 #### Example
 
