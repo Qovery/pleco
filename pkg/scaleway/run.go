@@ -22,6 +22,7 @@ type ScalewayOptions struct {
 	IsDestroyingCommand  bool
 	DryRun               bool
 	Zone                 string // TODO: use scw.Zone
+	Zones                []scw.Zone
 	Region               scw.Region
 	EnableCluster        bool
 	EnableDB             bool
