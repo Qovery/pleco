@@ -170,6 +170,15 @@ spec:
             {{ if eq .Values.scwFeatures.privateNetwork true }}
             - --enable-private-network
             {{ end }}
+            {{ if eq .Values.scwFeatures.server true }}
+            - --enable-server
+            {{ end }}
+            {{ if eq .Values.scwFeatures.instanceIp true }}
+            - --enable-instance-ip
+            {{ end }}
+            {{ if eq .Values.scwFeatures.gateway true }}
+            - --enable-gateway
+            {{ end }}
             {{- end }}
 
 #            GCP features

@@ -2,6 +2,7 @@ package scaleway
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
@@ -29,15 +30,24 @@ func isClusterShortID(value string) bool {
 
 // liveClusters holds the ids of the clusters that exist in a region: their UUIDs and their
 // ClusterId short ids. A reference in either set matches, so an extra entry can only spare a resource.
+// It also keeps their names and private networks, for the gateway vetoes.
 type liveClusters struct {
-	ids   map[string]struct{}
-	count int
+	ids             map[string]struct{}
+	names           []string
+	privateNetworks map[string]struct{}
+	count           int
 }
 
 func newLiveClusters(clusters []ScalewayCluster) liveClusters {
-	live := liveClusters{ids: make(map[string]struct{}), count: len(clusters)}
+	live := liveClusters{ids: make(map[string]struct{}), privateNetworks: make(map[string]struct{}), count: len(clusters)}
 	for _, cluster := range clusters {
 		live.ids[strings.ToLower(cluster.Identifier)] = struct{}{}
+		if cluster.Name != "" {
+			live.names = append(live.names, strings.ToLower(cluster.Name))
+		}
+		if cluster.PrivateNetworkID != "" {
+			live.privateNetworks[strings.ToLower(cluster.PrivateNetworkID)] = struct{}{}
+		}
 		if cluster.ClusterId == "" {
 			continue
 		}
@@ -57,6 +67,59 @@ func (l liveClusters) has(ref string) bool {
 	}
 	_, ok := l.ids[strings.ToLower(ref)]
 	return ok
+}
+
+// nameContains reports whether a live cluster's name contains id. An empty id never matches.
+func (l liveClusters) nameContains(id string) bool {
+	if id == "" {
+		return false
+	}
+	for _, name := range l.names {
+		if strings.Contains(name, strings.ToLower(id)) {
+			return true
+		}
+	}
+	return false
+}
+
+// usesPrivateNetwork reports whether a live cluster runs in the private network id. An empty id never matches.
+func (l liveClusters) usesPrivateNetwork(id string) bool {
+	if id == "" {
+		return false
+	}
+	_, ok := l.privateNetworks[strings.ToLower(id)]
+	return ok
+}
+
+// clusterRefsVeto keeps a resource whose kapsule= or ClusterId= tags are misshapen or name a live cluster.
+func clusterRefsVeto(kapsuleRefs []string, clusterIDRefs []string, live liveClusters) (string, bool) {
+	for _, ref := range kapsuleRefs {
+		if !isClusterUUID(ref) {
+			return fmt.Sprintf("misshapen kapsule= value %q", ref), true
+		}
+	}
+	for _, ref := range clusterIDRefs {
+		if !isClusterShortID(ref) {
+			return fmt.Sprintf("misshapen ClusterId= value %q", ref), true
+		}
+	}
+	for _, ref := range append(append([]string{}, kapsuleRefs...), clusterIDRefs...) {
+		if live.has(ref) {
+			return "linked to live cluster " + ref, true
+		}
+	}
+	return "", false
+}
+
+// tagValues returns the value of every tag that starts with prefix, such as "kapsule=".
+func tagValues(tags []string, prefix string) []string {
+	var values []string
+	for _, tag := range tags {
+		if value, found := strings.CutPrefix(tag, prefix); found {
+			values = append(values, value)
+		}
+	}
+	return values
 }
 
 // snapshotLiveClusters lists the region's clusters now. On error, the caller deletes nothing in the region.

@@ -157,6 +157,9 @@ func startScaleway(cmd *cobra.Command, interval int64, dryRun bool, disableTTLCh
 		EnableOrphanIP:       getCmdBool(cmd, "enable-orphan-ip"),
 		EnableVPC:            getCmdBool(cmd, "enable-vpc"),
 		EnablePrivateNetwork: getCmdBool(cmd, "enable-private-network"),
+		EnableServer:         getCmdBool(cmd, "enable-server"),
+		EnableInstanceIP:     getCmdBool(cmd, "enable-instance-ip"),
+		EnableGateway:        getCmdBool(cmd, "enable-gateway"),
 	}
 	scaleway.RunPlecoScaleway(zones, interval, wg, scalewayOptions)
 	wg.Done()

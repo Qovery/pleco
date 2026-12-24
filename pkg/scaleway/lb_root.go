@@ -132,13 +132,7 @@ func judgeLB(loadBalancer ScalewayLB, live liveClusters, options *ScalewayOption
 }
 
 func getLbClusterRefs(tags []string) []string {
-	var refs []string
-	for _, tag := range tags {
-		if ref, found := strings.CutPrefix(tag, lbClusterTagPrefix); found {
-			refs = append(refs, ref)
-		}
-	}
-	return refs
+	return tagValues(tags, lbClusterTagPrefix)
 }
 
 func listLBs(lbAPI *lb.ZonedAPI, zone scw.Zone, tagName string) ([]ScalewayLB, error) {

@@ -82,6 +82,9 @@ scwFeatures:
   orphanIp: false
   vpc: false
   privateNetwork: false
+  server: false
+  instanceIp: false
+  gateway: false
 
 doFeatures:
   doRegions: []

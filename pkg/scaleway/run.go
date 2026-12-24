@@ -12,6 +12,7 @@ import (
 	"github.com/scaleway/scaleway-sdk-go/api/rdb/v1"
 	"github.com/scaleway/scaleway-sdk-go/api/registry/v1"
 	"github.com/scaleway/scaleway-sdk-go/api/vpc/v2"
+	"github.com/scaleway/scaleway-sdk-go/api/vpcgw/v2"
 	"github.com/scaleway/scaleway-sdk-go/scw"
 	"github.com/sirupsen/logrus"
 )
@@ -36,6 +37,9 @@ type ScalewayOptions struct {
 	EnableOrphanIP       bool
 	EnableVPC            bool
 	EnablePrivateNetwork bool
+	EnableServer         bool
+	EnableInstanceIP     bool
+	EnableGateway        bool
 }
 
 type ScalewaySessions struct {
@@ -47,6 +51,7 @@ type ScalewaySessions struct {
 	Bucket       *minio.Client
 	SG           *instance.API
 	Network      *vpc.API
+	Gateway      *vpcgw.API
 }
 
 type funcDeleteExpired func(sessions ScalewaySessions, options ScalewayOptions)
@@ -128,6 +133,32 @@ func runPlecoInZone(zone string, interval int64, wg *sync.WaitGroup, options Sca
 		}
 
 		listServiceToCheckStatus = append(listServiceToCheckStatus, DeleteExpiredPrivateNetworks)
+	}
+
+	if options.EnableServer || options.EnableInstanceIP || options.EnableGateway {
+		if sessions.Cluster == nil {
+			sessions.Cluster = k8s.NewAPI(currentSession)
+		}
+	}
+
+	if options.EnableServer || options.EnableInstanceIP {
+		if sessions.Instance == nil {
+			sessions.Instance = instance.NewAPI(currentSession)
+		}
+	}
+
+	if options.EnableServer {
+		listServiceToCheckStatus = append(listServiceToCheckStatus, DeleteStoppedServers)
+	}
+
+	if options.EnableInstanceIP {
+		listServiceToCheckStatus = append(listServiceToCheckStatus, DeleteDetachedInstanceIPs)
+	}
+
+	if options.EnableGateway {
+		sessions.Gateway = vpcgw.NewAPI(currentSession)
+
+		listServiceToCheckStatus = append(listServiceToCheckStatus, DeleteOrphanGateways)
 	}
 
 	if options.IsDestroyingCommand {

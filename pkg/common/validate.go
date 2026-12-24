@@ -99,6 +99,9 @@ func checkScalewayEnvVars(cmd *cobra.Command) []string {
 		isUsed(cmd, "cr") ||
 		isUsed(cmd, "lb") ||
 		isUsed(cmd, "lb-orphan") ||
+		isUsed(cmd, "server") ||
+		isUsed(cmd, "instance-ip") ||
+		isUsed(cmd, "gateway") ||
 		isUsed(cmd, "sg") ||
 		isUsed(cmd, "volume") {
 		return requiredEnvVars
