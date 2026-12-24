@@ -116,3 +116,12 @@ func TestZonesByRegion(t *testing.T) {
 		t.Errorf("zonesByRegion() = %v, want %v: only the configured zones, once each", got, want)
 	}
 }
+
+func TestClusterRefsOrNone(t *testing.T) {
+	if got := clusterRefsOrNone(nil, nil); got != "none" {
+		t.Errorf("clusterRefsOrNone() = %q, want none", got)
+	}
+	if got := clusterRefsOrNone([]string{goneClusterUUID}, []string{"z7fce20ca"}); got != goneClusterUUID+",z7fce20ca" {
+		t.Errorf("clusterRefsOrNone() = %q", got)
+	}
+}

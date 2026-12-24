@@ -60,7 +60,7 @@ func initScalewayFlags(startCmd *cobra.Command) {
 	startCmd.Flags().BoolP("enable-orphan-ip", "", false, "Enable orphan IPs watch")
 	startCmd.Flags().BoolP("enable-vpc", "p", false, "Enable VPC watch")
 	startCmd.Flags().BoolP("enable-private-network", "n", false, "Enable private networks watch")
-	startCmd.Flags().Bool("enable-server", false, "Enable deletion of stopped servers whose explicit ttl expired and whose Kapsule cluster is gone")
+	startCmd.Flags().Bool("enable-server", false, "Enable deletion of stopped servers whose explicit ttl expired and whose Kapsule cluster is gone, or that name no cluster at all")
 	startCmd.Flags().Bool("enable-instance-ip", false, "Enable release of detached instance IPs whose kapsule= cluster is gone")
 	startCmd.Flags().Bool("enable-gateway", false, "Enable deletion of pgw_<id> public gateways whose cluster is gone (24h grace), with their gateway networks and IP")
 

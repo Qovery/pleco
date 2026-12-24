@@ -50,8 +50,9 @@ func DeleteOrphanGateways(sessions ScalewaySessions, options ScalewayOptions) {
 			log.Debugf("Keeping public gateway %s (%s) in zone %s: %s", gateway.Identifier, gateway.Name, gateway.Zone, reason)
 			continue
 		}
-		log.Infof("Candidate: type=gateway id=%s name=%s zone=%s reason=%q dry_run=%t",
-			gateway.Identifier, gateway.Name, gateway.Zone, reason, options.DryRun)
+		log.Infof("Candidate: type=gateway id=%s name=%s zone=%s reason=%q dry_run=%t cluster=%s live_clusters=%d",
+			gateway.Identifier, gateway.Name, gateway.Zone, reason, options.DryRun,
+			clusterRefsOrNone(nil, gateway.ClusterIDRefs), live.count)
 		candidates = append(candidates, gateway)
 	}
 

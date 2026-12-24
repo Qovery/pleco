@@ -73,8 +73,9 @@ func TestServerPassDeletesTheTicketsStoppedNodeOnly(t *testing.T) {
 	if logged(hook, logrus.WarnLevel, "TTL tag is missing") != 0 {
 		t.Errorf("a server with no ttl must not reach the ttl check; log: %v", hook.AllEntries())
 	}
-	if logged(hook, logrus.InfoLevel, "Candidate: type=server id="+serverTicketNodeID) != 1 {
-		t.Errorf("no candidate line for the ticket's node; log: %v", hook.AllEntries())
+	if logged(hook, logrus.InfoLevel, "Candidate: type=server id="+serverTicketNodeID) != 1 ||
+		logged(hook, logrus.InfoLevel, "cluster="+ticketClusterUUID+","+ticketClusterShortID+" live_clusters=1") != 1 {
+		t.Errorf("no candidate line naming the ticket's cluster and the live count; log: %v", hook.AllEntries())
 	}
 }
 

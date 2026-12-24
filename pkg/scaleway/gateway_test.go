@@ -114,17 +114,21 @@ func TestGatewayPassDeletesNothingWhenTheClusterListFails(t *testing.T) {
 }
 
 func TestGatewayPassSkipsAZoneThatFailsToList(t *testing.T) {
-	hook := logtest.NewGlobal()
-	fake := newFakeScaleway(t)
-	fake.handle("GET /vpc-gw/v2/zones/pl-waw-1/gateways", failWith(http.StatusNotImplemented, "unknown service"))
+	for _, status := range []int{http.StatusNotImplemented, http.StatusInternalServerError} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			hook := logtest.NewGlobal()
+			fake := newFakeScaleway(t)
+			fake.handle("GET /vpc-gw/v2/zones/pl-waw-1/gateways", failWith(status, "unknown service"))
 
-	DeleteOrphanGateways(fake.zoneSessions(wawZone), gatewayOptions())
+			DeleteOrphanGateways(fake.zoneSessions(wawZone), gatewayOptions())
 
-	if got := deletes(fake); len(got) != 0 {
-		t.Errorf("deleted %v", got)
-	}
-	if logged(hook, logrus.WarnLevel, "Can't list public gateways in zone pl-waw-1") != 1 {
-		t.Errorf("no Warn naming the product and the zone; log: %v", hook.AllEntries())
+			if got := deletes(fake); len(got) != 0 {
+				t.Errorf("deleted %v", got)
+			}
+			if logged(hook, logrus.WarnLevel, "Can't list public gateways in zone pl-waw-1") != 1 {
+				t.Errorf("no Warn naming the product and the zone; log: %v", hook.AllEntries())
+			}
+		})
 	}
 }
 
@@ -141,7 +145,8 @@ func TestGatewayPassInDryRunDeletesNothing(t *testing.T) {
 	if got := deletes(fake); len(got) != 0 {
 		t.Errorf("dry run deleted %v", got)
 	}
-	if logged(hook, logrus.InfoLevel, "Candidate: type=gateway id="+gatewayTicketID) != 1 || logged(hook, logrus.InfoLevel, "dry_run=true") != 1 {
+	if logged(hook, logrus.InfoLevel, "Candidate: type=gateway id="+gatewayTicketID) != 1 || logged(hook, logrus.InfoLevel, "dry_run=true") != 1 ||
+		logged(hook, logrus.InfoLevel, "cluster="+ticketClusterShortID+" live_clusters=1") != 1 {
 		t.Errorf("want one candidate line with dry_run=true; log: %v", hook.AllEntries())
 	}
 }

@@ -259,7 +259,7 @@ Here are some of the resources you can check:
 --enable-cluster, -e # Enable cluster watch
 --enable-lb, -l # Delete load balancers with an expired ttl tag, never one of a live cluster
 --enable-lb-orphan # Delete load balancers whose cluster= Kapsule cluster is gone, after a 24h grace (Helm: scwFeatures.lbOrphan)
---enable-server # Delete stopped servers whose explicit ttl expired and whose kapsule= / ClusterId= cluster is gone (Helm: scwFeatures.server)
+--enable-server # Delete stopped servers whose explicit ttl expired and whose kapsule= / ClusterId= cluster is gone, or that have no such tag at all (Helm: scwFeatures.server)
 --enable-instance-ip # Release detached instance IPs whose kapsule= cluster is gone (Helm: scwFeatures.instanceIp)
 --enable-gateway # Delete pgw_<ClusterId> public gateways whose cluster is gone, after a 24h grace, with their gateway networks and public IP (Helm: scwFeatures.gateway)
 ```

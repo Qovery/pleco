@@ -111,6 +111,15 @@ func clusterRefsVeto(kapsuleRefs []string, clusterIDRefs []string, live liveClus
 	return "", false
 }
 
+// clusterRefsOrNone lists the cluster ids a resource names, for the candidate log line.
+func clusterRefsOrNone(kapsuleRefs []string, clusterIDRefs []string) string {
+	refs := append(append([]string{}, kapsuleRefs...), clusterIDRefs...)
+	if len(refs) == 0 {
+		return "none"
+	}
+	return strings.Join(refs, ",")
+}
+
 // tagValues returns the value of every tag that starts with prefix, such as "kapsule=".
 func tagValues(tags []string, prefix string) []string {
 	var values []string

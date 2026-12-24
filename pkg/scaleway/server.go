@@ -47,8 +47,9 @@ func DeleteStoppedServers(sessions ScalewaySessions, options ScalewayOptions) {
 			log.Debugf("Keeping server %s (%s) in zone %s: %s", server.Identifier, server.Name, server.Zone, reason)
 			continue
 		}
-		log.Infof("Candidate: type=server id=%s name=%s zone=%s reason=%q dry_run=%t",
-			server.Identifier, server.Name, server.Zone, reason, options.DryRun)
+		log.Infof("Candidate: type=server id=%s name=%s zone=%s reason=%q dry_run=%t cluster=%s live_clusters=%d",
+			server.Identifier, server.Name, server.Zone, reason, options.DryRun,
+			clusterRefsOrNone(server.KapsuleRefs, server.ClusterIDRefs), live.count)
 		candidates = append(candidates, server)
 	}
 

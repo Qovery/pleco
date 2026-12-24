@@ -40,8 +40,9 @@ func DeleteDetachedInstanceIPs(sessions ScalewaySessions, options ScalewayOption
 			log.Debugf("Keeping instance IP %s (%s) in zone %s: %s", ip.ID, ip.Address, ip.Zone, reason)
 			continue
 		}
-		log.Infof("Candidate: type=instance_ip id=%s name=%s zone=%s reason=%q dry_run=%t",
-			ip.ID, ip.Address, ip.Zone, reason, options.DryRun)
+		log.Infof("Candidate: type=instance_ip id=%s name=%s zone=%s reason=%q dry_run=%t cluster=%s live_clusters=%d",
+			ip.ID, ip.Address, ip.Zone, reason, options.DryRun,
+			clusterRefsOrNone(ip.KapsuleRefs, ip.ClusterIDRefs), live.count)
 		candidates = append(candidates, ip)
 	}
 

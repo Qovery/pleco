@@ -75,17 +75,21 @@ func TestInstanceIPPassDeletesNothingWhenTheClusterListFails(t *testing.T) {
 }
 
 func TestInstanceIPPassSkipsAZoneThatFailsToList(t *testing.T) {
-	hook := logtest.NewGlobal()
-	fake := newFakeScaleway(t)
-	fake.handle("GET /instance/v1/zones/pl-waw-1/ips", failWith(http.StatusNotImplemented, "unknown service"))
+	for _, status := range []int{http.StatusNotImplemented, http.StatusInternalServerError} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			hook := logtest.NewGlobal()
+			fake := newFakeScaleway(t)
+			fake.handle("GET /instance/v1/zones/pl-waw-1/ips", failWith(status, "unknown service"))
 
-	DeleteDetachedInstanceIPs(fake.zoneSessions(wawZone), instanceIPOptions())
+			DeleteDetachedInstanceIPs(fake.zoneSessions(wawZone), instanceIPOptions())
 
-	if got := deletes(fake); len(got) != 0 {
-		t.Errorf("released %v", got)
-	}
-	if logged(hook, logrus.WarnLevel, "Can't list instance IPs in zone pl-waw-1") != 1 {
-		t.Errorf("no Warn naming the product and the zone; log: %v", hook.AllEntries())
+			if got := deletes(fake); len(got) != 0 {
+				t.Errorf("released %v", got)
+			}
+			if logged(hook, logrus.WarnLevel, "Can't list instance IPs in zone pl-waw-1") != 1 {
+				t.Errorf("no Warn naming the product and the zone; log: %v", hook.AllEntries())
+			}
+		})
 	}
 }
 
@@ -102,7 +106,8 @@ func TestInstanceIPPassInDryRunReleasesNothing(t *testing.T) {
 	if got := deletes(fake); len(got) != 0 {
 		t.Errorf("dry run released %v", got)
 	}
-	if logged(hook, logrus.InfoLevel, "Candidate: type=instance_ip id="+ipTicketID1) != 1 || logged(hook, logrus.InfoLevel, "dry_run=true") != 1 {
+	if logged(hook, logrus.InfoLevel, "Candidate: type=instance_ip id="+ipTicketID1) != 1 || logged(hook, logrus.InfoLevel, "dry_run=true") != 1 ||
+		logged(hook, logrus.InfoLevel, "cluster="+ticketClusterUUID+","+ticketClusterShortID+" live_clusters=1") != 1 {
 		t.Errorf("want one candidate line with dry_run=true; log: %v", hook.AllEntries())
 	}
 }
