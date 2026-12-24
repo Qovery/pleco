@@ -61,6 +61,10 @@ func getEmptyRegistries(registryAPI *registry.API, options *ScalewayOptions) ([]
 
 	emptyRegistries := []*registry.Namespace{}
 	for _, reg := range registries {
+		if reg.CreatedAt == nil {
+			log.Debugf("Keeping container registry %s (%s): no creation date", reg.Name, reg.ID)
+			continue
+		}
 		if options.IsDestroyingCommand || (reg.ImageCount == 0 && reg.CreatedAt.UTC().Add(time.Hour).Before(time.Now().UTC())) && reg.Status != "deleting" {
 			emptyRegistries = append(emptyRegistries, reg)
 		}
@@ -78,6 +82,10 @@ func getExpiredRegistries(clusterAPI *k8s.API, registryAPI *registry.API, option
 
 	checkingRegistries := make(map[string]string)
 	for _, registry := range registries {
+		if registry.CreatedAt == nil {
+			log.Debugf("Keeping container registry %s (%s): no creation date", registry.Name, registry.ID)
+			continue
+		}
 		if options.IsDestroyingCommand || (registry.CreatedAt.UTC().Add(3*time.Hour).Before(time.Now().UTC()) && registry.Status != "deleting") {
 			checkingRegistries[registry.Name] = registry.ID
 		}

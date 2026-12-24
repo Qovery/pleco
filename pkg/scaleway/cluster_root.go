@@ -20,7 +20,7 @@ type ScalewayCluster struct {
 func DeleteExpiredClusters(sessions ScalewaySessions, options ScalewayOptions) {
 	expiredClusters, err := getExpiredClusters(sessions.Cluster, &options)
 	if err != nil {
-		log.Errorf("%s; deleting no cluster in zone %s this cycle", err, options.Zone)
+		log.Errorf("%s; deleting no cluster in region %s this cycle", err, options.Region)
 		return
 	}
 

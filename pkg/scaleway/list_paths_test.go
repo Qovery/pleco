@@ -63,6 +63,21 @@ func TestRegistryPassToleratesAClusterNameWithoutDash(t *testing.T) {
 	}
 }
 
+func TestRegistryPassKeepsARegistryWithNoCreationDate(t *testing.T) {
+	undated := map[string]any{"id": "ns-undated", "name": "z55ee66ff", "image_count": 0, "status": "ready", "region": "fr-par"}
+	fake := newFakeScaleway(t)
+	fake.handle("GET /k8s/v1/regions/fr-par/clusters", liveClusterList(fakeCluster{ID: liveClusterUUID, Name: "qovery-z11aa22bb"}))
+	fake.handle("GET /registry/v1/regions/fr-par/namespaces", registryList(undated))
+	sessions := fake.sessions(scw.RegionFrPar)
+	sessions.Namespace = registry.NewAPI(fake.client(scw.RegionFrPar))
+
+	DeleteEmptyContainerRegistries(sessions, registryOptions())
+
+	if got := deletes(fake); len(got) != 0 {
+		t.Errorf("deleted %v, want an undated registry kept", got)
+	}
+}
+
 func TestClusterPassDeletesNothingWhenTheClusterListFails(t *testing.T) {
 	fake := newFakeScaleway(t)
 	fake.handle("GET /k8s/v1/regions/fr-par/clusters", clusterPages(1, 2, fakeCluster{ID: goneClusterUUID, Name: "old", Tags: []string{"ttl=60"}}))
