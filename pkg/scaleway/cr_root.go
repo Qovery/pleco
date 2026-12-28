@@ -119,7 +119,7 @@ func deleteRegistry(registryAPI *registry.API, registryId string, region string)
 	)
 
 	if err != nil {
-		log.Errorf("Can't delete container registry %s in %s: %s", ns.Name, ns.Region, err.Error())
+		log.Errorf("Can't delete container registry %s in %s: %s", registryId, region, err.Error())
 	} else {
 		log.Debugf("Registry %s in %s deleted.", ns.Name, ns.Region)
 	}

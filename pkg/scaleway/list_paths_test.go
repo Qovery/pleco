@@ -63,6 +63,28 @@ func TestRegistryPassToleratesAClusterNameWithoutDash(t *testing.T) {
 	}
 }
 
+// Both fr-par zones clean the region's registries, so one of them can find a registry already gone.
+func TestRegistryPassContinuesWhenADeleteFails(t *testing.T) {
+	hook := logtest.NewGlobal()
+	fake := newFakeScaleway(t)
+	fake.handle("GET /k8s/v1/regions/fr-par/clusters", liveClusterList())
+	fake.handle("GET /registry/v1/regions/fr-par/namespaces", registryList(namespace("ns-1", "z11aa22bb"), namespace("ns-2", "z55ee66ff")))
+	fake.handle("DELETE /registry/v1/regions/fr-par/namespaces/{id}", failWith(http.StatusNotFound, "already deleted"))
+	sessions := fake.sessions(scw.RegionFrPar)
+	sessions.Namespace = registry.NewAPI(fake.client(scw.RegionFrPar))
+
+	DeleteEmptyContainerRegistries(sessions, registryOptions())
+
+	if got := deletes(fake); len(got) != 2 {
+		t.Errorf("deletes = %v, want both registries tried", got)
+	}
+	for _, id := range []string{"ns-1", "ns-2"} {
+		if logged(hook, logrus.ErrorLevel, "Can't delete container registry "+id+" in fr-par") != 1 {
+			t.Errorf("want one Error naming %s; log: %v", id, hook.AllEntries())
+		}
+	}
+}
+
 func TestRegistryPassKeepsARegistryWithNoCreationDate(t *testing.T) {
 	undated := map[string]any{"id": "ns-undated", "name": "z55ee66ff", "image_count": 0, "status": "ready", "region": "fr-par"}
 	fake := newFakeScaleway(t)
